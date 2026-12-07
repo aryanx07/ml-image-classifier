@@ -20,7 +20,7 @@ jobs:
           HOST: ${{ secrets.EC2_HOST }}
           SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
         run: |
-          echo "$SSH_KEY" > key.pem
+          echo "$SSH_KEY" | tr -d '\r' > key.pem
           chmod 600 key.pem
           ssh -i key.pem -o StrictHostKeyChecking=accept-new ubuntu@$HOST '
             cd /opt/app &&
