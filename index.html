@@ -3,144 +3,302 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Image Classifier & Metrics on AWS</title>
+  <title>Neural Vision • AWS Image Classifier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      --card-bg: #ffffff;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --primary: #ff9900;
-      --primary-hover: #e68a00;
-      --accent-blue: #2563eb;
-      --success-bg: #ecfdf5;
-      --success-text: #059669;
-      --border-color: #cbd5e1;
-      --danger-bg: #fef2f2;
-      --danger-text: #dc2626;
-      --danger-border: #fecaca;
+      --bg-base: #060913;
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --card-border: rgba(148, 163, 184, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --aws-amber: #ff9900;
+      --aws-glow: rgba(255, 153, 0, 0.35);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.3);
+      --emerald: #10b981;
+      --rose: #f43f5e;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg-gradient);
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-base);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(255, 153, 0, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.12), transparent 40%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
       color: var(--text-main);
       min-height: 100vh;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding: 32px 16px;
+      padding: 28px 16px 48px;
     }
 
-    .layout {
-      width: 100%;
-      max-width: 960px;
+    /* Top Brand Bar */
+    .topbar {
+      max-width: 1060px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 20px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff9900, #f59e0b);
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      place-items: center;
+      color: #060913;
+      box-shadow: 0 0 20px var(--aws-glow);
+    }
+
+    .brand-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulse 1.8s infinite;
+    }
+
+    /* Main 2-Column Grid */
+    .layout {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
       gap: 24px;
     }
 
-    @media (max-width: 820px) {
+    @media (max-width: 860px) {
       .layout { grid-template-columns: 1fr; }
     }
 
-    .card {
+    .glass-card {
       background: var(--card-bg);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 26px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
     }
 
-    .header { text-align: center; margin-bottom: 20px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
 
-    .badge {
-      display: inline-block;
-      background: #fff7ed;
-      color: #c2410c;
-      border: 1px solid #fed7aa;
-      font-size: 12px;
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .tag {
+      font-size: 11px;
       font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
       padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 8px;
+      border-radius: 8px;
+      background: rgba(255, 153, 0, 0.12);
+      color: var(--aws-amber);
+      border: 1px solid rgba(255, 153, 0, 0.25);
     }
 
-    h1, h2 { font-size: 22px; font-weight: 700; color: var(--text-main); }
-    .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
-
-    /* Upload Zone */
+    /* Custom AI Upload Zone */
     .upload-area {
-      border: 2px dashed var(--border-color);
-      border-radius: 14px;
-      padding: 26px 16px;
+      position: relative;
+      border: 1.5px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 16px;
+      padding: 34px 20px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.2s ease;
-      background: #f8fafc;
-    }
-    .upload-area:hover, .upload-area.dragover {
-      border-color: var(--primary);
-      background: #fffbeb;
-    }
-    .upload-icon { width: 36px; height: 36px; margin: 0 auto 10px; color: var(--text-muted); }
-    .upload-text { font-size: 14px; font-weight: 600; }
-    .upload-hint { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
-
-    .preview-wrapper {
-      position: relative;
-      margin-top: 12px;
-      display: none;
-      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.45);
+      transition: all 0.25s ease;
       overflow: hidden;
-      border: 1px solid #e2e8f0;
-      background: #f1f5f9;
     }
-    .preview-wrapper.active { display: block; }
-    #preview { width: 100%; max-height: 240px; object-fit: contain; display: block; }
+
+    .upload-area:hover, .upload-area.dragover {
+      border-color: var(--aws-amber);
+      background: rgba(255, 153, 0, 0.06);
+      box-shadow: inset 0 0 24px rgba(255, 153, 0, 0.08);
+    }
+
+    .upload-graphic {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(255, 153, 0, 0.16), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(255, 153, 0, 0.3);
+      display: grid;
+      place-items: center;
+      color: var(--aws-amber);
+      transition: transform 0.25s ease;
+    }
+
+    .upload-area:hover .upload-graphic {
+      transform: translateY(-3px) scale(1.04);
+    }
+
+    .upload-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .upload-hint { font-size: 12px; color: var(--text-muted); }
+
+    /* Image Preview + AI Laser Scanner */
+    .scanner-frame {
+      position: relative;
+      display: none;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 25px rgba(2, 6, 23, 0.8);
+    }
+
+    .scanner-frame.active { display: block; }
+
+    #preview {
+      width: 100%;
+      max-height: 265px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Viewfinder Corner Brackets */
+    .corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--cyan);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .c-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
+    .c-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
+    .c-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
+    .c-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
+
+    /* Animated Laser Beam during inference */
+    .laser-beam {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--aws-amber), #fff, var(--aws-amber), transparent);
+      box-shadow: 0 0 16px 4px var(--aws-glow);
+      top: 0%;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .scanner-frame.scanning .laser-beam {
+      opacity: 1;
+      animation: scanMove 1.4s ease-in-out infinite alternate;
+    }
 
     .remove-btn {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      background: rgba(15, 23, 42, 0.8);
-      color: #fff;
-      border: none;
+      top: 12px;
+      right: 12px;
+      z-index: 4;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 6px 11px;
       font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s;
     }
-    .remove-btn:hover { background: #dc2626; }
+    .remove-btn:hover {
+      background: var(--rose);
+      border-color: var(--rose);
+    }
 
+    /* Glowing Predict Button */
     .predict-btn {
       width: 100%;
       margin-top: 16px;
-      padding: 13px 20px;
-      background: var(--primary);
-      color: #0f172a;
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #ff9900 0%, #f59e0b 100%);
+      color: #060913;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 15px;
-      font-weight: 600;
+      font-weight: 700;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      transition: background 0.2s;
+      gap: 10px;
+      box-shadow: 0 8px 22px -4px var(--aws-glow);
+      transition: transform 0.2s, box-shadow 0.2s;
     }
-    .predict-btn:hover:not(:disabled) { background: var(--primary-hover); }
-    .predict-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .predict-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px -4px rgba(255, 153, 0, 0.55);
+    }
+    .predict-btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .spinner {
-      width: 16px; height: 16px;
-      border: 2.5px solid rgba(15, 23, 42, 0.2);
-      border-top-color: #0f172a;
+      width: 17px;
+      height: 17px;
+      border: 2.5px solid rgba(6, 9, 19, 0.25);
+      border-top-color: #060913;
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
       display: none;
@@ -151,107 +309,219 @@
     .telemetry-grid {
       display: none;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 18px;
+      gap: 10px;
+      margin-top: 16px;
     }
     .telemetry-grid.active { display: grid; }
+
     .tele-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 8px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 8px;
       text-align: center;
     }
-    .tele-val { font-size: 14px; font-weight: 700; color: var(--text-main); }
+    .tele-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
     .tele-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
-    /* Predictions */
+    /* Predictions List */
     #result { margin-top: 18px; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .alert-error {
-      background: var(--danger-bg); color: var(--danger-text);
-      border: 1px solid var(--danger-border);
-      padding: 10px 14px; border-radius: 10px; font-size: 13px; text-align: center;
-    }
-    .prediction-item {
-      background: #f8fafc; border: 1px solid #e2e8f0;
-      border-radius: 12px; padding: 10px 14px;
-    }
-    .prediction-header {
-      display: flex; justify-content: space-between;
-      font-size: 13px; font-weight: 600; margin-bottom: 6px;
-    }
-    .prediction-label { text-transform: capitalize; }
-    .prediction-score { color: var(--accent-blue); }
-    .progress-track { width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-    .progress-fill {
-      height: 100%; background: var(--accent-blue); width: 0%;
-      transition: width 0.5s ease;
-    }
-    .prediction-item:first-child .progress-fill { background: var(--primary); }
-    .prediction-item:first-child .prediction-score { color: #d97706; }
 
-    /* Ground Truth Feedback Box */
+    .alert-error {
+      background: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .prediction-item {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--card-border);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+    .prediction-item:first-child {
+      border-color: rgba(255, 153, 0, 0.45);
+      background: linear-gradient(90deg, rgba(255, 153, 0, 0.08), rgba(2, 6, 23, 0.6));
+    }
+
+    .prediction-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .prediction-label { text-transform: capitalize; display: flex; align-items: center; gap: 6px; }
+    .top-star { color: var(--aws-amber); font-size: 12px; }
+    .prediction-score { font-family: 'Space Grotesk', sans-serif; color: var(--cyan); }
+    .prediction-item:first-child .prediction-score { color: var(--aws-amber); }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      border-radius: 999px;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .prediction-item:first-child .progress-fill {
+      background: linear-gradient(90deg, #f59e0b, #ff9900);
+    }
+
+    /* Ground Truth Box */
     .feedback-box {
       display: none;
-      margin-top: 18px;
+      margin-top: 16px;
       padding: 14px;
-      background: #f1f5f9;
-      border-radius: 12px;
-      border: 1px solid #cbd5e1;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 14px;
     }
     .feedback-box.active { display: block; }
-    .feedback-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .feedback-title { font-size: 12.5px; font-weight: 600; color: #bae6fd; margin-bottom: 10px; }
     .feedback-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
     .feedback-input {
       flex: 1;
-      min-width: 140px;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 13px;
-    }
-    .btn-sm {
+      min-width: 130px;
       padding: 8px 12px;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 9px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    .feedback-input:focus { border-color: var(--cyan); }
+
+    .btn-sm {
+      padding: 8px 13px;
       border: none;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: opacity 0.2s;
     }
-    .btn-correct { background: #10b981; color: white; }
-    .btn-correct:hover { background: #059669; }
-    .btn-submit { background: #2563eb; color: white; }
-    .btn-submit:hover { background: #1d4ed8; }
-    .feedback-status { font-size: 12px; color: var(--success-text); margin-top: 6px; font-weight: 500; }
+    .btn-sm:hover:not(:disabled) { opacity: 0.9; }
+    .btn-sm:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-correct { background: var(--emerald); color: #022c22; }
+    .btn-submit { background: var(--cyan); color: #082f49; }
+    .feedback-status { font-size: 12px; color: #34d399; margin-top: 8px; }
 
-    /* Right Panel: Evaluation Metrics */
-    .metrics-grid {
+    /* Circular SVG Gauge Rings (Right Panel) */
+    .gauges-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-top: 16px;
+      gap: 14px;
     }
-    .metric-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 16px;
-    }
-    .metric-title { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
-    .metric-value { font-size: 26px; font-weight: 700; color: var(--text-main); margin-top: 4px; }
-    .metric-card.highlight { background: #fffbeb; border-color: #fde68a; }
-    .metric-card.highlight .metric-value { color: #d97706; }
 
-    .cm-section { margin-top: 24px; }
-    .cm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .cm-title { font-size: 15px; font-weight: 700; }
-    .cm-count { font-size: 12px; color: var(--text-muted); }
+    .gauge-card {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px 12px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+    }
+
+    .ring-svg {
+      width: 62px;
+      height: 62px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.14);
+      stroke-width: 6;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--cyan);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 163.36; /* 2 * PI * 26 */
+      stroke-dashoffset: 163.36;
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gauge-card.f1 .ring-progress { stroke: var(--aws-amber); }
+    .gauge-card.acc .ring-progress { stroke: var(--emerald); }
+
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .gauge-info h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .gauge-info p {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Confusion Matrix Heatmap */
+    .cm-section { margin-top: 22px; }
+    .cm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .cm-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .cm-count {
+      font-size: 12px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
 
     .cm-wrapper {
       overflow-x: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55);
     }
+
     table.cm-table {
       width: 100%;
       border-collapse: collapse;
@@ -259,122 +529,194 @@
       text-align: center;
     }
     .cm-table th, .cm-table td {
-      padding: 10px 8px;
-      border: 1px solid #e2e8f0;
+      padding: 11px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
     }
     .cm-table th {
-      background: #f8fafc;
+      background: rgba(15, 23, 42, 0.9);
+      color: #cbd5e1;
       font-weight: 600;
-      color: var(--text-main);
       text-transform: capitalize;
     }
     .cm-diag {
-      background: #dcfce7;
-      color: #166534;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
       font-weight: 700;
     }
     .cm-off {
-      background: #fee2e2;
-      color: #991b1b;
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
       font-weight: 600;
     }
+
     .empty-cm {
-      padding: 28px 16px;
+      padding: 32px 18px;
       text-align: center;
       font-size: 13px;
       color: var(--text-muted);
-      background: #f8fafc;
+      line-height: 1.5;
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes scanMove { from { top: 4%; } to { top: 94%; } }
   </style>
 </head>
 <body>
 
-  <div class="layout">
-    <!-- Left Card: Classifier & Inference -->
-    <section class="card">
-      <div class="header">
-        <span class="badge">MobileNetV2 • AWS</span>
-        <h1>Image Classifier</h1>
-        <p class="subtitle">Upload an image to predict & evaluate model metrics</p>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">NeuralVision AWS</div>
+        <div class="brand-sub">MobileNetV2 Real-Time Inference & Evaluation</div>
+      </div>
+    </div>
+    <div class="status-pill">
+      <span class="pulse-dot"></span>
+      <span>EC2 Inference Active</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Card: Vision Scanner & Predictions -->
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Image Scanner</h2>
+        <span class="tag">PyTorch Vision</span>
       </div>
 
       <input type="file" id="file" accept="image/*" hidden>
 
+      <!-- Drag & Drop Zone -->
       <div class="upload-area" id="dropZone">
-        <svg class="upload-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-        </svg>
-        <div class="upload-text">Click to upload or drag & drop</div>
-        <div class="upload-hint">PNG, JPG, WEBP</div>
+        <div class="upload-graphic">
+          <svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+        </div>
+        <div class="upload-title">Drop target image here or click to browse</div>
+        <div class="upload-hint">Supports JPG, PNG, WEBP</div>
       </div>
 
-      <div class="preview-wrapper" id="previewWrapper">
-        <img id="preview" alt="Selected preview">
+      <!-- AI Scanner Viewfinder -->
+      <div class="scanner-frame" id="previewWrapper">
+        <span class="corner c-tl"></span>
+        <span class="corner c-tr"></span>
+        <span class="corner c-bl"></span>
+        <span class="corner c-br"></span>
+        <div class="laser-beam"></div>
+        <img id="preview" alt="Target preview">
         <button type="button" class="remove-btn" id="removeBtn">Change Image</button>
       </div>
 
       <button type="button" class="predict-btn" id="btn">
         <span class="spinner"></span>
-        <span id="btnText">Predict Image</span>
+        <span id="btnText">Run Neural Classification</span>
       </button>
 
-      <!-- Per-Image Telemetry -->
+      <!-- Telemetry -->
       <div class="telemetry-grid" id="telemetryGrid">
         <div class="tele-box">
           <div class="tele-val" id="teleLatency">-</div>
-          <div class="tele-lbl">Latency</div>
+          <div class="tele-lbl">Inference Speed</div>
         </div>
         <div class="tele-box">
           <div class="tele-val" id="teleRes">-</div>
-          <div class="tele-lbl">Resolution</div>
+          <div class="tele-lbl">Input Tensor</div>
         </div>
         <div class="tele-box">
           <div class="tele-val" id="teleEntropy">-</div>
-          <div class="tele-lbl">Entropy</div>
+          <div class="tele-lbl">Shannon Entropy</div>
         </div>
       </div>
 
-      <!-- Top-3 Predictions -->
+      <!-- Predictions -->
       <ul id="result"></ul>
 
-      <!-- Ground Truth Feedback for F1 & Confusion Matrix -->
+      <!-- Ground Truth Logger -->
       <div class="feedback-box" id="feedbackBox">
         <div class="feedback-title">Verify Ground Truth (Updates F1 & Matrix):</div>
         <div class="feedback-controls">
           <button type="button" class="btn-sm btn-correct" id="confirmCorrectBtn">✓ Correct</button>
-          <input type="text" id="actualInput" class="feedback-input" placeholder="Or enter actual label...">
+          <input type="text" id="actualInput" class="feedback-input" placeholder="Or type actual label...">
           <button type="button" class="btn-sm btn-submit" id="submitActualBtn">Log</button>
         </div>
         <div class="feedback-status" id="feedbackStatus"></div>
       </div>
     </section>
 
-    <!-- Right Card: Model Evaluation Dashboard -->
-    <section class="card">
-      <div class="header">
-        <span class="badge">Live Evaluation</span>
-        <h2>Model Performance</h2>
-        <p class="subtitle">Macro metrics updated from verified predictions</p>
+    <!-- Right Card: Circular Gauges & Confusion Matrix -->
+    <section class="glass-card">
+      <div class="section-head">
+        <h2 class="section-title">Model Performance</h2>
+        <span class="tag">Live Telemetry</span>
       </div>
 
-      <div class="metrics-grid">
-        <div class="metric-card highlight">
-          <div class="metric-title">F1 Score</div>
-          <div class="metric-value" id="mF1">0.0%</div>
+      <div class="gauges-grid">
+        <!-- F1 Gauge -->
+        <div class="gauge-card f1">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 62 62">
+              <circle class="ring-bg" cx="31" cy="31" r="26"></circle>
+              <circle class="ring-progress" id="ringF1" cx="31" cy="31" r="26"></circle>
+            </svg>
+            <div class="ring-text" id="mF1">0%</div>
+          </div>
+          <div class="gauge-info">
+            <h3>F1 Score</h3>
+            <p>Harmonic Mean</p>
+          </div>
         </div>
-        <div class="metric-card">
-          <div class="metric-title">Accuracy</div>
-          <div class="metric-value" id="mAcc">0.0%</div>
+
+        <!-- Accuracy Gauge -->
+        <div class="gauge-card acc">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 62 62">
+              <circle class="ring-bg" cx="31" cy="31" r="26"></circle>
+              <circle class="ring-progress" id="ringAcc" cx="31" cy="31" r="26"></circle>
+            </svg>
+            <div class="ring-text" id="mAcc">0%</div>
+          </div>
+          <div class="gauge-info">
+            <h3>Accuracy</h3>
+            <p>Overall Hit Rate</p>
+          </div>
         </div>
-        <div class="metric-card">
-          <div class="metric-title">Precision</div>
-          <div class="metric-value" id="mPrec">0.0%</div>
+
+        <!-- Precision Gauge -->
+        <div class="gauge-card">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 62 62">
+              <circle class="ring-bg" cx="31" cy="31" r="26"></circle>
+              <circle class="ring-progress" id="ringPrec" cx="31" cy="31" r="26"></circle>
+            </svg>
+            <div class="ring-text" id="mPrec">0%</div>
+          </div>
+          <div class="gauge-info">
+            <h3>Precision</h3>
+            <p>Macro Positive</p>
+          </div>
         </div>
-        <div class="metric-card">
-          <div class="metric-title">Recall</div>
-          <div class="metric-value" id="mRec">0.0%</div>
+
+        <!-- Recall Gauge -->
+        <div class="gauge-card">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 62 62">
+              <circle class="ring-bg" cx="31" cy="31" r="26"></circle>
+              <circle class="ring-progress" id="ringRec" cx="31" cy="31" r="26"></circle>
+            </svg>
+            <div class="ring-text" id="mRec">0%</div>
+          </div>
+          <div class="gauge-info">
+            <h3>Recall</h3>
+            <p>Macro Sensitivity</p>
+          </div>
         </div>
       </div>
 
@@ -384,11 +726,13 @@
           <span class="cm-count" id="cmCount">0 samples logged</span>
         </div>
         <div class="cm-wrapper" id="cmContainer">
-          <div class="empty-cm">Predict an image and confirm its ground truth label to generate the Confusion Matrix.</div>
+          <div class="empty-cm">
+            Run a prediction and click <strong>✓ Correct</strong> or <strong>Log</strong> on the left panel to populate the live Confusion Matrix.
+          </div>
         </div>
       </div>
     </section>
-  </div>
+  </main>
 
   <script>
     const fileInput = document.getElementById('file');
@@ -407,25 +751,33 @@
     const submitActualBtn = document.getElementById('submitActualBtn');
     const feedbackStatus = document.getElementById('feedbackStatus');
 
+    const CIRCUMFERENCE = 2 * Math.PI * 26; // 163.36
     let selectedFile = null;
     let currentTopPrediction = null;
 
-    // Load initial metrics on page load
     fetch('/metrics').then(r => r.json()).then(renderMetrics).catch(() => {});
 
     function showError(msg) {
       result.innerHTML = `<li class="alert-error">${msg}</li>`;
     }
 
+    function setGauge(ringId, textId, value) {
+      const pct = Math.max(0, Math.min(100, parseFloat(value) || 0));
+      const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE;
+      document.getElementById(ringId).style.strokeDashoffset = offset;
+      document.getElementById(textId).textContent = `${Math.round(pct)}%`;
+    }
+
     function renderPredictions(predictions) {
       result.innerHTML = '';
-      predictions.forEach((p) => {
+      predictions.forEach((p, idx) => {
         const li = document.createElement('li');
         li.className = 'prediction-item';
         const conf = parseFloat(p.confidence).toFixed(1);
+        const badge = idx === 0 ? `<span class="top-star">★</span>` : '';
         li.innerHTML = `
           <div class="prediction-header">
-            <span class="prediction-label">${p.label}</span>
+            <span class="prediction-label">${badge}${p.label}</span>
             <span class="prediction-score">${conf}%</span>
           </div>
           <div class="progress-track">
@@ -437,22 +789,20 @@
     }
 
     function renderMetrics(data) {
-      document.getElementById('mF1').textContent = `${data.f1_score}%`;
-      document.getElementById('mAcc').textContent = `${data.accuracy}%`;
-      document.getElementById('mPrec').textContent = `${data.precision}%`;
-      document.getElementById('mRec').textContent = `${data.recall}%`;
+      setGauge('ringF1', 'mF1', data.f1_score);
+      setGauge('ringAcc', 'mAcc', data.accuracy);
+      setGauge('ringPrec', 'mPrec', data.precision);
+      setGauge('ringRec', 'mRec', data.recall);
       document.getElementById('cmCount').textContent = `${data.total_evaluated} samples logged`;
 
       const container = document.getElementById('cmContainer');
       if (!data.classes || data.classes.length === 0) {
-        container.innerHTML = `<div class="empty-cm">Predict an image and confirm its ground truth label to generate the Confusion Matrix.</div>`;
+        container.innerHTML = `<div class="empty-cm">Run a prediction and click <strong>✓ Correct</strong> or <strong>Log</strong> on the left panel to populate the live Confusion Matrix.</div>`;
         return;
       }
 
       let html = `<table class="cm-table"><thead><tr><th>Actual \\ Pred</th>`;
-      data.classes.forEach(cls => {
-        html += `<th>${cls}</th>`;
-      });
+      data.classes.forEach(cls => { html += `<th>${cls}</th>`; });
       html += `</tr></thead><tbody>`;
 
       data.confusion_matrix.forEach((row, rIdx) => {
@@ -475,18 +825,15 @@
         const res = await fetch('/feedback', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            actual: actualLabel,
-            predicted: currentTopPrediction
-          })
+          body: JSON.stringify({ actual: actualLabel, predicted: currentTopPrediction })
         });
         const metrics = await res.json();
         renderMetrics(metrics);
-        feedbackStatus.textContent = `Logged: Actual "${actualLabel}" vs Predicted "${currentTopPrediction}"`;
+        feedbackStatus.textContent = `✓ Saved: Actual "${actualLabel}" vs Predicted "${currentTopPrediction}"`;
         confirmCorrectBtn.disabled = true;
         submitActualBtn.disabled = true;
       } catch (e) {
-        feedbackStatus.textContent = 'Failed to save feedback.';
+        feedbackStatus.textContent = 'Error saving feedback.';
       }
     }
 
@@ -514,7 +861,7 @@
       currentTopPrediction = null;
       fileInput.value = '';
       preview.src = '';
-      previewWrapper.classList.remove('active');
+      previewWrapper.classList.remove('active', 'scanning');
       dropZone.style.display = 'block';
       result.innerHTML = '';
       telemetryGrid.classList.remove('active');
@@ -542,7 +889,8 @@
 
       btn.disabled = true;
       btn.classList.add('loading');
-      btnText.textContent = 'Analyzing...';
+      btnText.textContent = 'Scanning Image...';
+      previewWrapper.classList.add('scanning');
 
       try {
         const res = await fetch('/predict', { method: 'POST', body: data });
@@ -571,7 +919,8 @@
       } finally {
         btn.disabled = false;
         btn.classList.remove('loading');
-        btnText.textContent = 'Predict Image';
+        btnText.textContent = 'Run Neural Classification';
+        previewWrapper.classList.remove('scanning');
       }
     });
   </script>
