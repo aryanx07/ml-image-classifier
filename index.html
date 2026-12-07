@@ -3,58 +3,478 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Image Classifier</title>
+  <title>Image Classifier on AWS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; text-align: center; }
-    img { max-width: 100%; margin: 16px 0; border-radius: 8px; }
-    button { padding: 10px 24px; cursor: pointer; }
-    li { list-style: none; margin: 8px 0; }
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #ff9900; /* AWS Orange */
+      --primary-hover: #e68a00;
+      --accent-blue: #2563eb;
+      --border-color: #cbd5e1;
+      --danger-bg: #fef2f2;
+      --danger-text: #dc2626;
+      --danger-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s ease;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.3px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* Drag & Drop Upload Box */
+    .upload-area {
+      border: 2px dashed var(--border-color);
+      border-radius: 14px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      background: #f8fafc;
+      position: relative;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragover {
+      border-color: var(--primary);
+      background: #fffbeb;
+    }
+
+    .upload-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 12px;
+      color: var(--text-muted);
+      transition: color 0.25s ease;
+    }
+
+    .upload-area:hover .upload-icon {
+      color: var(--primary);
+    }
+
+    .upload-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .upload-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Image Preview */
+    .preview-wrapper {
+      position: relative;
+      margin-top: 16px;
+      display: none;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      background: #f1f5f9;
+    }
+
+    .preview-wrapper.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    #preview {
+      width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: background 0.2s;
+    }
+
+    .remove-btn:hover {
+      background: rgba(220, 38, 38, 0.9);
+    }
+
+    /* Predict Button */
+    .predict-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px 24px;
+      background: var(--primary);
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 6px -1px rgba(255, 153, 0, 0.25);
+    }
+
+    .predict-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .predict-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .predict-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(15, 23, 42, 0.2);
+      border-top-color: #0f172a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .predict-btn.loading .spinner {
+      display: inline-block;
+    }
+
+    /* Results & Alerts */
+    #result {
+      margin-top: 24px;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: center;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .prediction-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      animation: slideUp 0.3s ease forwards;
+    }
+
+    .prediction-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .prediction-label {
+      text-transform: capitalize;
+      color: var(--text-main);
+    }
+
+    .prediction-score {
+      color: var(--accent-blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .prediction-item:first-child .progress-fill {
+      background: linear-gradient(90deg, #f59e0b, #ff9900);
+    }
+
+    .prediction-item:first-child .prediction-score {
+      color: #d97706;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
-  <h1>Image Classifier</h1>
-  <h1>Image Classifier on AWS</h1>
-  <input type="file" id="file" accept="image/*"><br>
-  <img id="preview" hidden alt="preview">
-  <p><button id="btn">Predict</button></p>
-  <ul id="result"></ul>
+
+  <main class="container">
+    <div class="header">
+      <span class="badge">Powered by AWS</span>
+      <h1>Image Classifier</h1>
+      <p class="subtitle">Upload an image to identify objects with AI</p>
+    </div>
+
+    <!-- Hidden File Input -->
+    <input type="file" id="file" accept="image/*" hidden>
+
+    <!-- Drag & Drop Zone -->
+    <div class="upload-area" id="dropZone">
+      <svg class="upload-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+      </svg>
+      <div class="upload-text">Click to upload or drag & drop</div>
+      <div class="upload-hint">PNG, JPG, WEBP up to 10MB</div>
+    </div>
+
+    <!-- Image Preview -->
+    <div class="preview-wrapper" id="previewWrapper">
+      <img id="preview" alt="Selected preview">
+      <button type="button" class="remove-btn" id="removeBtn">Change Image</button>
+    </div>
+
+    <!-- Action Button -->
+    <button type="button" class="predict-btn" id="btn">
+      <span class="spinner" id="spinner"></span>
+      <span id="btnText">Predict Image</span>
+    </button>
+
+    <!-- Results List -->
+    <ul id="result"></ul>
+  </main>
 
   <script>
-    const file = document.getElementById('file');
+    const fileInput = document.getElementById('file');
+    const dropZone = document.getElementById('dropZone');
+    const previewWrapper = document.getElementById('previewWrapper');
     const preview = document.getElementById('preview');
+    const removeBtn = document.getElementById('removeBtn');
     const btn = document.getElementById('btn');
+    const btnText = document.getElementById('btnText');
     const result = document.getElementById('result');
 
-    function show(text) {
-      const li = document.createElement('li');
-      li.textContent = text;
-      result.appendChild(li);
+    let selectedFile = null;
+
+    // Show error alert
+    function showError(message) {
+      result.innerHTML = `<li class="alert-error">${message}</li>`;
     }
 
-    file.onchange = () => {
+    // Render prediction bars
+    function showPredictions(predictions) {
       result.innerHTML = '';
-      if (!file.files[0]) return;
-      preview.src = URL.createObjectURL(file.files[0]);
-      preview.hidden = false;
-    };
+      predictions.forEach((p, index) => {
+        const li = document.createElement('li');
+        li.className = 'prediction-item';
+        li.style.animationDelay = `${index * 0.08}s`;
 
-    btn.onclick = async () => {
+        const confidence = parseFloat(p.confidence).toFixed(1);
+
+        li.innerHTML = `
+          <div class="prediction-header">
+            <span class="prediction-label">${p.label}</span>
+            <span class="prediction-score">${confidence}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" data-width="${confidence}%"></div>
+          </div>
+        `;
+        result.appendChild(li);
+
+        // Trigger smooth bar fill animation
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            li.querySelector('.progress-fill').style.width = `${Math.min(confidence, 100)}%`;
+          }, 50);
+        });
+      });
+    }
+
+    // Handle selected file
+    function handleFile(file) {
       result.innerHTML = '';
-      if (!file.files[0]) return show('Pehle photo chuno');
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showError('Please select a valid image file.');
+        return;
+      }
+
+      selectedFile = file;
+      preview.src = URL.createObjectURL(file);
+      dropZone.style.display = 'none';
+      previewWrapper.classList.add('active');
+    }
+
+    // Reset UI to initial state
+    function resetUpload() {
+      selectedFile = null;
+      fileInput.value = '';
+      preview.src = '';
+      previewWrapper.classList.remove('active');
+      dropZone.style.display = 'block';
+      result.innerHTML = '';
+    }
+
+    // Click to open file dialog
+    dropZone.addEventListener('click', () => fileInput.click());
+    removeBtn.addEventListener('click', resetUpload);
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    // Drag & Drop Events
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const droppedFile = e.dataTransfer.files[0];
+      if (droppedFile) handleFile(droppedFile);
+    });
+
+    // Predict Request
+    btn.addEventListener('click', async () => {
+      result.innerHTML = '';
+      if (!selectedFile) {
+        return showError('Pehle photo chuno (Please select an image first)');
+      }
+
       const data = new FormData();
-      data.append('file', file.files[0]);
+      data.append('file', selectedFile);
+
+      // Set Loading State
       btn.disabled = true;
+      btn.classList.add('loading');
+      btnText.textContent = 'Analyzing...';
+
       try {
         const res = await fetch('/predict', { method: 'POST', body: data });
         const json = await res.json();
-        if (!res.ok) return show(json.detail);
-        json.predictions.forEach(p => show(`${p.label}: ${p.confidence}%`));
+
+        if (!res.ok) {
+          return showError(json.detail || 'Prediction failed on server.');
+        }
+
+        if (json.predictions && json.predictions.length > 0) {
+          showPredictions(json.predictions);
+        } else {
+          showError('No predictions returned.');
+        }
       } catch (e) {
-        show('Error: server se jawab nahi mila');
+        showError('Error: Server se jawab nahi mila (Could not connect to server)');
       } finally {
         btn.disabled = false;
+        btn.classList.remove('loading');
+        btnText.textContent = 'Predict Image';
       }
-    };
+    });
   </script>
 </body>
 </html>
