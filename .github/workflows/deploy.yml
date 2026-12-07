@@ -1,0 +1,32 @@
+name: Deploy to EC2
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "terraform/**"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Python syntax
+        run: python -m py_compile main.py
+
+      - name: Deploy over SSH
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          echo "$SSH_KEY" > key.pem
+          chmod 600 key.pem
+          ssh -i key.pem -o StrictHostKeyChecking=accept-new ubuntu@$HOST '
+            cd /opt/app &&
+            sudo git pull &&
+            sudo docker build -t image-classifier . &&
+            sudo docker rm -f ml-app &&
+            sudo docker run -d --restart unless-stopped --name ml-app -p 8000:8000 image-classifier
+          '
+          rm -f key.pem
