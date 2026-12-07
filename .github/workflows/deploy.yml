@@ -18,9 +18,9 @@ jobs:
       - name: Deploy over SSH
         env:
           HOST: ${{ secrets.EC2_HOST }}
-          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          SSH_KEY_B64: ${{ secrets.EC2_SSH_KEY_B64 }}
         run: |
-          echo "$SSH_KEY" | tr -d '\r' > key.pem
+          echo "$SSH_KEY_B64" | base64 -d > key.pem
           chmod 600 key.pem
           ssh -i key.pem -o StrictHostKeyChecking=accept-new ubuntu@$HOST '
             cd /opt/app &&
